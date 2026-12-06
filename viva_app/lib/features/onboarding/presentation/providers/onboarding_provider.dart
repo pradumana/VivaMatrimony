@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/network/api_client.dart';
@@ -104,12 +105,24 @@ class OnboardingNotifier extends Notifier<OnboardingState> {
       });
 
   /// Call this after navigating away from the onboarding flow so the router
-  /// does not redirect /verification/select back to /home prematurely.
+  /// transitions to AuthStatus.authenticated.
+  ///
+  /// Two things must both happen:
+  ///   1. Write the flag to SecureStorage (read by _mapUserToState on stream emit).
+  ///   2. Force-reload the Firebase user so idTokenChanges() fires immediately.
+  ///      Without the reload, the stream only emits again on the next token
+  ///      refresh (~1 hour), leaving the router stuck at onboardingRequired.
   Future<void> markAuthenticatedAfterOnboarding() async {
-    // Write onboarding completion to secure storage. The firebaseAuthProvider
-    // stream will pick it up on the next idTokenChanges emission (e.g. token
-    // refresh or user reload). The router then transitions to AuthStatus.authenticated.
     await ref.read(secureStorageProvider).setOnboardingCompleted(true);
+    // Force a stream emission so the router re-evaluates immediately.
+    // user.reload() triggers idTokenChanges() → _mapUserToState reads the
+    // updated SecureStorage flag → emits AuthStatus.authenticated.
+    try {
+      await FirebaseAuth.instance.currentUser?.reload();
+    } catch (_) {
+      // Non-fatal — the flag is written; the router will catch up on next
+      // token refresh or app restart.
+    }
   }
 
   Future<bool> _save(Future<void> Function() action) async {
