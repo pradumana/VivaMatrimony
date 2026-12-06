@@ -14,13 +14,11 @@ import '../../../../shared/widgets/error_view.dart';
 import '../../../../shared/widgets/profile_card.dart';
 import '../../../../shared/widgets/viva_logo.dart';
 
-// ponytail: Remove autoDispose to keep data cached across navigation.
-// keepAlive() allows the provider to persist even when no widget is watching.
-// This prevents re-fetching when navigating back to home screen.
+// Keeps the data alive across tab switches — no re-fetch on navigation.
 // Cache invalidation is handled manually via pull-to-refresh or time-based expiry.
 final _matchesProvider =
-    FutureProvider.autoDispose<List<ProfileSummary>>((ref) async {
-  
+    FutureProvider<List<ProfileSummary>>((ref) async {
+  ref.keepAlive();
   const cacheKey = 'matches_home';
   final cached = await CacheService.get(cacheKey);
   final fresh = await CacheService.isFresh(cacheKey);

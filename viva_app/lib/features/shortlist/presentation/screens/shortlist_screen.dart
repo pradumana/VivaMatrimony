@@ -40,11 +40,11 @@ class _ShortlistItem {
       );
 }
 
-// ponytail: Remove autoDispose and add keepAlive() to persist shortlist across navigation.
-// Shortlist changes infrequently, so keeping it cached reduces API calls.
+// Kept alive across navigation — no re-fetch on tab switch.
+// Manually invalidated after add/remove/note edits.
 final _shortlistProvider =
-    FutureProvider.autoDispose<List<_ShortlistItem>>((ref) async {
-  
+    FutureProvider<List<_ShortlistItem>>((ref) async {
+  ref.keepAlive();
   final client = ref.read(apiClientProvider);
   final r = await client.get('/shortlist');
   return (r.data['shortlist'] as List)

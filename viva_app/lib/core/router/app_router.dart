@@ -42,18 +42,17 @@ import '../../features/notifications/presentation/screens/notifications_screen.d
 import '../auth/firebase_auth_provider.dart';
 import '../../shared/constants/app_constants.dart';
 
-/// Root navigator key — used by AuthNotifier to force a synchronous
-/// GoRouter.refresh() after the auth state flips to unauthenticated (logout /
-/// token expiry), so the redirect always re-runs even when the ref.listen
-/// bridge is missed mid-disposal. Pass this to GoRouter so it owns the root
-/// Navigator.
+/// Root navigator key — used by [LogoutService] to force a synchronous
+/// [GoRouter.go] to `/login` after Firebase sign-out, covering the edge case
+/// where the [ref.listen] bridge in [routerProvider] fires late because the
+/// shell widget tree is mid-disposal during logout.
 final rootNavigatorKey = GlobalKey<NavigatorState>();
 
 final routerProvider = Provider<GoRouter>((ref) {
   final notifier = _AuthChangeNotifier();
 
-  // Phase 4: switch router to firebaseAuthProvider (Firebase-backed stream).
-  // Old authProvider (Supabase) is deprecated; this is now the single source.
+  // Listen to firebaseAuthProvider — Firebase-backed auth stream, single source
+  // of truth. Notifies the router on any status or error change.
   ref.listen<AsyncValue<AuthState>>(firebaseAuthProvider, (previous, next) {
     final prevStatus = previous?.valueOrNull?.status;
     final nextStatus = next.valueOrNull?.status;

@@ -34,7 +34,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     await ref.read(authScreenProvider.notifier).login(
           email: _emailCtrl.text,
           password: _passwordCtrl.text,
-          onSuccess: () {}, // router reacts to authProvider state change
+          onSuccess: () {}, // router reacts to firebaseAuthProvider state change
         );
   }
 

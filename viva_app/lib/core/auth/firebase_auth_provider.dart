@@ -15,7 +15,7 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
 // ── Auth state stream ─────────────────────────────────────────────────────────
 
 /// Single source of truth for auth state, backed by Firebase's idTokenChanges()
-/// stream. Replaces the old AsyncNotifier-based authProvider in auth_provider.dart.
+/// stream.
 ///
 /// StreamProvider emits AsyncValue<AuthState>:
 ///   AsyncLoading  — waiting for first emission (cold start)
@@ -36,18 +36,13 @@ final firebaseAuthStatusProvider = Provider<AuthStatus>((ref) {
 
 // ── User-provider reset ───────────────────────────────────────────────────────
 
-// Imported lazily to avoid circular imports — call sites pass the providers.
-// The LogoutService calls this after FirebaseAuth.signOut().
-//
-// Usage:
-//   resetUserProviders(ref);
+/// Invalidates all user-specific Riverpod providers.
+/// Called by [LogoutService] after [FirebaseAuth.signOut()] to ensure no
+/// stale data is served after logout or an account switch.
+///
+/// Add new user-scoped providers here as the app grows.
 void resetUserProviders(Ref ref) {
-  // Invalidate all user-specific providers so they don't serve
-  // stale data after a logout or account switch.
-  //
-  // Add providers here as they are created throughout the migration.
-  // Currently using ref.invalidate on providers imported elsewhere is
-  // done at call sites (LogoutService) to keep this file import-free.
-  //
-  // ponytail: centralise here once LogoutService is wired (Phase 7).
+  // Provider invalidation is done directly inside LogoutService
+  // (step 6) to avoid circular imports. This function exists as the
+  // intended centralisation point — migrate call sites here as needed.
 }

@@ -36,7 +36,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           email: _emailCtrl.text,
           password: _passwordCtrl.text,
           onEmailConfirmationRequired: _showConfirmationDialog,
-          onSuccess: () {}, // router reacts to authProvider state change
+          onSuccess: () {}, // router reacts to firebaseAuthProvider state change
         );
   }
 

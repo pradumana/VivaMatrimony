@@ -33,7 +33,12 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- Deep link for Supabase email confirmation / password reset -->
+            <!-- Deep link for Firebase Auth email actions (email verification, password reset).
+                 Firebase Auth sends HTTPS links to your project's default domain.
+                 The custom scheme below handles redirects configured in Firebase Console
+                 → Authentication → Settings → Authorized domains / action URL.
+                 If using Firebase Hosting for action URLs, replace this with an
+                 HTTPS App Link intent-filter pointing to your hosted domain. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

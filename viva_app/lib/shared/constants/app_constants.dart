@@ -2,8 +2,10 @@
 class AppConstants {
   AppConstants._();
 
-  // Supabase project credentials (anon/publishable key — safe to embed in client)
-  // Set via --dart-define at build time; defaults to your project values.
+  // Supabase project credentials — used only for the database/storage client
+  // (Supabase Third-Party Auth: Firebase ID token is the access token).
+  // The anon key is safe to embed in the client binary (enforced by Postgres RLS).
+  // Override at build time: --dart-define=SUPABASE_URL=https://…
   static const String supabaseUrl = String.fromEnvironment(
     'SUPABASE_URL',
     defaultValue: 'https://qzjxluqbqlziqimgadgl.supabase.co',
@@ -25,7 +27,7 @@ class AppConstants {
   static const int connectTimeoutMs = 60000;
   static const int receiveTimeoutMs = 60000;
 
-  // Storage keys (app-level only — Supabase SDK manages its own session keys)
+  // Storage keys (app-level only — Firebase Auth SDK manages its own session state)
   static const String memberIdKey = 'viva_member_id';
   static const String onboardingCompletedKey = 'viva_onboarding_done';
 

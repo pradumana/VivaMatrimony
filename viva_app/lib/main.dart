@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
@@ -8,6 +10,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/auth/logout_service.dart';
@@ -25,6 +28,75 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   // Firebase.initializeApp() is called automatically by the FlutterFire plugin
   // before this handler runs in the background isolate.
   debugPrint('[FCM] background message: ${message.messageId}');
+}
+
+/// Wire up the foreground FCM handler once Firebase is ready.
+/// Called from main() after Firebase.initializeApp().
+///
+/// flutter_local_notifications is NOT added as a dependency — the simplest
+/// correct approach for a push-notification MVP is to use the data payload
+/// directly and show a SnackBar / in-app banner driven by a Riverpod stream.
+/// That avoids the platform-channel boilerplate of flutter_local_notifications
+/// while still surfacing messages when the app is open.
+///
+/// Pattern: expose a stream so any screen can listen without coupling to main().
+final _fcmForegroundController = StreamController<RemoteMessage>.broadcast();
+
+/// Stream of FCM messages received while the app is in the foreground.
+/// Widgets can listen to this to show banners, badges, or update state.
+Stream<RemoteMessage> get fcmForegroundMessages =>
+    _fcmForegroundController.stream;
+
+void _registerFcmForegroundHandler() {
+  FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+    debugPrint(
+      '[FCM] foreground message: ${message.messageId} '
+      'title=${message.notification?.title}',
+    );
+    _fcmForegroundController.add(message);
+  });
+}
+
+/// Handle notification taps when the app is opened from the background/terminated.
+/// Routes to the relevant screen based on the notification data payload.
+///
+/// Data payload conventions (sent by backend):
+///   type: 'interest_received'  → navigate to /interests
+///   type: 'interest_accepted'  → navigate to /connections
+///   type: 'profile_view'       → navigate to /profile/viewers
+///   type: 'new_match'          → navigate to /home
+///   (default: navigate to /notifications)
+void _registerFcmTapHandler() {
+  // App opened from a notification while in background.
+  FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
+    debugPrint('[FCM] notification tapped: ${message.messageId}');
+    _routeFromFcmData(message.data);
+  });
+
+  // App launched from a terminated state via notification tap.
+  FirebaseMessaging.instance.getInitialMessage().then((message) {
+    if (message != null) {
+      debugPrint('[FCM] initial message (cold start tap): ${message.messageId}');
+      // Delay until the router is mounted.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _routeFromFcmData(message.data);
+      });
+    }
+  });
+}
+
+void _routeFromFcmData(Map<String, dynamic> data) {
+  final ctx = rootNavigatorKey.currentContext;
+  if (ctx == null || !ctx.mounted) return;
+  final type = data['type'] as String?;
+  final route = switch (type) {
+    'interest_received' => AppRoutes.interests,
+    'interest_accepted' => AppRoutes.connections,
+    'profile_view'      => AppRoutes.whoViewedMe,
+    'new_match'         => AppRoutes.home,
+    _                   => AppRoutes.notifications,
+  };
+  GoRouter.of(ctx).go(route);
 }
 
 // ── Locale provider ───────────────────────────────────────────────────────────
@@ -62,6 +134,13 @@ void main() async {
   // Register FCM background handler before runApp.
   FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
 
+  // Register FCM foreground handler — surfaces messages while the app is open.
+  _registerFcmForegroundHandler();
+
+  // Register FCM tap handler — navigates to the relevant screen when
+  // the user taps a notification from background or terminated state.
+  _registerFcmTapHandler();
+
   // Catch Flutter framework errors → Crashlytics
   FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
 
@@ -72,12 +151,15 @@ void main() async {
   };
 
   // Initialise Supabase with Firebase ID token as the auth source
-  // (Supabase Third-Party Auth — Phase 4).
+  // (Third-Party Auth — Supabase is used only as a database/storage client;
+  // all authentication is handled by Firebase Auth).
+  //
   // The `accessToken` callback is called by the Supabase client before every
   // authenticated request. It returns a fresh Firebase ID token (SDK-cached;
   // automatically refreshed ~5 min before expiry).
-  // IMPORTANT: once `accessToken` is set, `supabase.auth.*` calls will throw.
-  // All Supabase Auth calls have been removed from Dart code at this point.
+  //
+  // IMPORTANT: Never call supabase.auth.* from Dart code — only the
+  // `accessToken` callback bridges Firebase ↔ Supabase.
   await Supabase.initialize(
     url: AppConstants.supabaseUrl,
     publishableKey: AppConstants.supabaseAnonKey,
@@ -96,8 +178,6 @@ void main() async {
 
   // Deep links for Firebase Auth (email verification, password reset) are
   // handled automatically by the firebase_auth SDK — no manual interception needed.
-  // The Supabase-specific app_links handler has been removed (it called
-  // supabase.auth.getSessionFromUrl which will throw after Phase 4).
 
   try {
     SystemChrome.setPreferredOrientations([

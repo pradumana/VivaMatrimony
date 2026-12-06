@@ -16,8 +16,8 @@ class HelpScreen extends StatelessWidget {
     _Faq('Can I delete my account?', 'Yes. Go to Settings → Delete Account. This permanently removes your profile and data.'),
     _Faq('What happens when I block someone?', 'They will no longer appear in your search or recommendations, and you will not receive messages or interests from them.'),
     _Faq('How do I report a fake profile?', 'On any profile, tap the ⋮ menu → Report. Our team reviews all reports within ${AppConstants.reportReviewHours}.'),
-    _Faq('Can I use Viva without a WhatsApp number?', 'No. WhatsApp is our primary verification method to ensure real people join the platform.'),
-    _Faq('Why didn\'t I receive my OTP?', 'Make sure your WhatsApp is active on the number entered. If not received in 60 seconds, tap Resend OTP. Check that your number includes the country code (+91 for India).'),
+    _Faq('Can I use Viva without an email address?', 'No. Viva uses email and password for secure login. A valid email address is required so we can verify your account and send important updates.'),
+    _Faq('Why didn\'t I receive my verification email?', 'Check your spam or promotions folder. Add support@vivamatrimony.in to your contacts to prevent this. If still not received, tap "Resend Email" on the verification screen.'),
     _Faq('How do I generate my matrimonial biodata?', 'Go to Profile → My Biodata. Tap Generate Biodata to create a PDF. Download and share it with families directly.'),
   ];
 

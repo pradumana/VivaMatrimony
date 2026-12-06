@@ -21,7 +21,7 @@ import '../../shared/constants/app_constants.dart';
 /// Re-entrancy guard: if logout() is already in progress, the second call
 /// returns the same Future instead of starting a new execution.
 ///
-/// Invariant: step 10 (navigate to login) ALWAYS runs even if every
+/// Invariant: step 8 (navigate to login) ALWAYS runs even if every
 /// previous step throws. Each step is isolated in its own try/catch.
 class LogoutService {
   final Ref _ref;

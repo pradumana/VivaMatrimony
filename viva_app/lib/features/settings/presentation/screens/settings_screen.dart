@@ -189,8 +189,14 @@ class SettingsScreen extends ConsumerWidget {
   }
 
   void _confirmDelete(BuildContext ctx, WidgetRef ref) {
+    // useRootNavigator: true ensures the dialog is pushed onto the root
+    // navigator. Without it, if this screen is ever inside a StatefulShellRoute
+    // (tab shell), Navigator.pop() inside the dialog would pop the shell's
+    // route stack instead of the dialog itself — the same bug that caused the
+    // logout black screen on MyProfileScreen.
     showDialog(
       context: ctx,
+      useRootNavigator: true,
       builder: (_) => _DeleteAccountDialog(ref: ref),
     );
   }

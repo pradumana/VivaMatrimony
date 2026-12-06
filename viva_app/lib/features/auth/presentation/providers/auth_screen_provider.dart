@@ -1,7 +1,7 @@
-// DEPRECATED — do not use in new code.
-// Replaced by: lib/core/auth/auth_repository.dart (FirebaseAuthRepository)
-// Rewired in Phase 3 to delegate to AuthRepository.
-// Will be deleted in Phase 8 after device verification.
+// auth_screen_provider.dart — UI-layer loading/error state for auth screens.
+// Delegates all auth operations to authRepositoryProvider (Firebase-backed).
+// This notifier exists solely to track isLoading / error strings for the
+// login, register, and forgot-password forms. It does NOT own auth state.
 
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -37,7 +37,7 @@ class AuthScreenNotifier extends Notifier<AuthScreenState> {
     required String email,
     required String password,
     // onEmailConfirmationRequired is now handled by the router redirecting to
-    // the EmailVerificationScreen when authProvider emits emailUnverified.
+    // the EmailVerificationScreen when firebaseAuthProvider emits emailUnverified.
     required void Function() onEmailConfirmationRequired,
     required void Function() onSuccess,
   }) async {

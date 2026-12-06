@@ -31,7 +31,8 @@ abstract interface class AuthRepository {
 
   /// Reloads the current Firebase user and checks [emailVerified].
   /// If verified, force-refreshes the ID token so downstream consumers
-  /// (Supabase accessToken callback, API client) see the updated state.
+  /// (Supabase DB client's accessToken callback, API client) see the
+  /// updated claims immediately.
   /// Returns true if verified.
   Future<bool> reloadAndCheckVerification();
 
@@ -199,7 +200,11 @@ class FirebaseAuthRepository implements AuthRepository {
 
   @override
   Future<void> logout() async {
-    // Simple logout for Phase 3. Replaced by LogoutService in Phase 7.
+    // Thin logout used by the AuthRepository interface contract.
+    // Preferred call site: logoutServiceProvider.logout() — which runs the
+    // full 8-step sequence (FCM deregister, cache clear, secure storage
+    // wipe, provider invalidation, Firebase sign-out, navigation).
+    // This method is kept for interface completeness only.
     try {
       await CacheService.invalidateAll();
     } catch (_) {}

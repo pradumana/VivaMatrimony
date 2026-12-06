@@ -106,7 +106,74 @@ async def get_or_create_user(
             "onboarding_step": row.onboarding_step,
         }
 
-    # Step 2: New user — create users row with a fresh UUID PK, then
+    # Step 2: No mapping found for this firebase_uid.
+    # Self-healing fallback: check if this email already has a users row
+    # from the Supabase Auth era (before the Firebase migration ran).
+    # If so, link the new Firebase UID to the existing account so the user
+    # doesn't lose their profile data.
+    if email:
+        existing = await db.execute(
+            text("""
+                SELECT u.id, u.account_status, u.onboarding_completed,
+                       u.member_id, u.privacy_policy_accepted,
+                       u.terms_accepted, u.onboarding_step
+                FROM users u
+                WHERE u.email = :email
+                  AND u.deleted_at IS NULL
+                  AND NOT EXISTS (
+                      SELECT 1 FROM user_identity_map uim
+                      WHERE uim.supabase_user_id = u.id
+                        AND uim.firebase_uid NOT LIKE '________-____-____-____-____________'
+                  )
+                LIMIT 1
+            """),
+            {"email": email},
+        )
+        old_row = existing.fetchone()
+
+        if old_row is not None:
+            # Found an old Supabase user — link their existing account to
+            # this Firebase UID so they keep their profile, matches, etc.
+            if old_row.account_status in ("banned", "suspended"):
+                raise AuthError(
+                    f"Account is {old_row.account_status}. Contact support.",
+                    code="account_restricted",
+                )
+
+            await db.execute(
+                text("""
+                    INSERT INTO user_identity_map (supabase_user_id, firebase_uid, email)
+                    VALUES (:uid, :fuid, :email)
+                    ON CONFLICT (supabase_user_id) DO UPDATE
+                        SET firebase_uid = EXCLUDED.firebase_uid,
+                            email        = EXCLUDED.email
+                """),
+                {"uid": old_row.id, "fuid": firebase_uid, "email": email},
+            )
+            await db.execute(
+                text("UPDATE users SET firebase_uid = :fuid, last_active_at = NOW() WHERE id = :uid"),
+                {"fuid": firebase_uid, "uid": old_row.id},
+            )
+            await db.commit()
+
+            logger.info(
+                "existing_user_linked_to_firebase",
+                firebase_uid=firebase_uid,
+                user_id=str(old_row.id),
+                email=email,
+            )
+
+            return {
+                "is_new_user": False,
+                "onboarding_completed": old_row.onboarding_completed,
+                "account_status": old_row.account_status,
+                "member_id": old_row.member_id,
+                "privacy_policy_accepted": old_row.privacy_policy_accepted,
+                "terms_accepted": old_row.terms_accepted,
+                "onboarding_step": old_row.onboarding_step,
+            }
+
+    # Step 3: Genuinely new user — create users row with a fresh UUID PK, then
     # insert into user_identity_map.
     new_uuid = uuid4()
 

@@ -1,6 +1,6 @@
-// Self-check for the AuthNotifier logout guard and contract.
+// Self-check for the logout guard and contract.
 //
-// Verifies the logout invariants without a running Supabase instance:
+// Verifies the logout invariants without a running Firebase instance:
 //   1. A concurrent second call is a no-op (the _isLoggingOut guard returns).
 //   2. State flips to unauthenticated when logout() returns (NOT gated on the
 //      fire-and-forget network cleanup), and that cleanup is scheduled.
@@ -70,8 +70,8 @@ void main() {
   });
 }
 
-// Mirrors AuthNotifier.logout()'s guard/counter/flip ordering without a real
-// Supabase instance: clear app data (fast await) -> flip state -> fire-and-forget
+// Mirrors LogoutService._doLogout()'s guard/counter/flip ordering without a real
+// Firebase instance: clear app data (fast await) -> flip state -> fire-and-forget
 // the network cleanup -> reset the guard when logout() returns.
 class _FakeAuthNotifier {
   final bool storageThrows;

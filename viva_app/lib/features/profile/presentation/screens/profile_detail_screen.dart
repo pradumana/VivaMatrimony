@@ -13,12 +13,11 @@ import '../../../../shared/extensions/string_extensions.dart';
 import '../../../../shared/widgets/verified_badge.dart';
 import '../../../../shared/widgets/viva_button.dart';
 
-// ponytail: Provider already lacks autoDispose, now add keepAlive() for explicit persistence.
-// Profile details don't change frequently, so keeping them cached reduces
-// unnecessary API calls when user navigates back to a profile they've already viewed.
+// Kept alive across navigation — cached per userId, no re-fetch on back-nav.
+// Profile details change infrequently.
 final _profileDetailProvider =
-    FutureProvider.autoDispose.family<Map<String, dynamic>, String>((ref, userId) async {
-  
+    FutureProvider.family<Map<String, dynamic>, String>((ref, userId) async {
+  ref.keepAlive();
   final client = ref.read(apiClientProvider);
   final response = await client.get('/profile/$userId');
   return response.data as Map<String, dynamic>;

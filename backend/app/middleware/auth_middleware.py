@@ -194,6 +194,42 @@ async def get_current_user(
     row = result.fetchone()
 
     if row is None:
+        # Self-healing fallback: user may have registered via Supabase Auth before
+        # the Firebase migration. Try to match by email and link their account.
+        if email:
+            fallback = await db.execute(
+                text("""
+                    SELECT u.id, u.email, u.account_status, u.onboarding_completed
+                    FROM users u
+                    WHERE u.email = :email
+                      AND u.deleted_at IS NULL
+                    LIMIT 1
+                """),
+                {"email": email},
+            )
+            row = fallback.fetchone()
+            if row is not None:
+                # Link the Firebase UID to the existing account transparently
+                await db.execute(
+                    text("""
+                        INSERT INTO user_identity_map (supabase_user_id, firebase_uid, email)
+                        VALUES (:uid, :fuid, :email)
+                        ON CONFLICT (supabase_user_id) DO UPDATE
+                            SET firebase_uid = EXCLUDED.firebase_uid
+                    """),
+                    {"uid": row.id, "fuid": firebase_uid, "email": email},
+                )
+                await db.execute(
+                    text("UPDATE users SET firebase_uid = :fuid WHERE id = :uid"),
+                    {"fuid": firebase_uid, "uid": row.id},
+                )
+                await db.commit()
+                logger.info(
+                    "Linked Firebase UID to existing account via email fallback: %s",
+                    firebase_uid,
+                )
+
+    if row is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="User not found. Please complete registration.",

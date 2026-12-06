@@ -1,5 +1,5 @@
 """
-Social endpoints: Interests, Shortlist, Conversations, Messages, Block, Report.
+Social endpoints: Interests, Shortlist, Block, Report, WhatsApp connector.
 """
 from typing import Optional
 from uuid import UUID

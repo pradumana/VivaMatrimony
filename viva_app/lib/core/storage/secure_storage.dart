@@ -4,8 +4,9 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../shared/constants/app_constants.dart';
 
-/// Stores only app-level data that the Supabase SDK does not manage.
-/// JWT tokens and session state are fully owned by supabase_flutter.
+/// Stores only app-level data that the Firebase Auth SDK does not manage.
+/// JWT tokens and session state are fully owned by firebase_auth.
+/// This class only holds: memberId (backend-issued) and onboarding completion flag.
 class SecureStorage {
   final FlutterSecureStorage _storage;
   const SecureStorage(this._storage);
@@ -53,9 +54,9 @@ class SecureStorage {
       ]);
 }
 
-// ponytail: encryptedSharedPreferences=false — see original comment.
-// Only non-sensitive app metadata (memberId, onboarding flag) stored here.
-// Supabase SDK stores its own tokens in its own secure storage.
+// ponytail: encryptedSharedPreferences=false — only non-sensitive app metadata
+// (memberId, onboarding flag) stored here. Firebase Auth SDK manages its own
+// tokens in its own secure storage.
 final secureStorageProvider = Provider<SecureStorage>(
   (_) => const SecureStorage(FlutterSecureStorage(
     aOptions: AndroidOptions(encryptedSharedPreferences: false),

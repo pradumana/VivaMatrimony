@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Controls what data Android Auto Backup and Cloud Backup include/exclude.
+  Excludes all app data from cloud backup (we store nothing sensitive locally
+  except the memberId and onboarding flag in FlutterSecureStorage, which uses
+  the Android Keystore — those keys cannot be restored cross-device anyway).
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="file" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="file" path="." />
+    </device-transfer>
+</data-extraction-rules>

@@ -52,8 +52,10 @@ class _Connection {
 
 // ── Provider ─────────────────────────────────────────────────────────────────
 
+// Kept alive — connections list changes only after accept/withdraw actions.
 final _connectionsProvider =
-    FutureProvider.autoDispose<List<_Connection>>((ref) async {
+    FutureProvider<List<_Connection>>((ref) async {
+  ref.keepAlive();
   // Single query via the dedicated mutual endpoint instead of fetching
   // /interests/sent + /interests/received and filtering client-side.
   final r = await ref.read(apiClientProvider).get('/interests/mutual');

@@ -1,5 +1,4 @@
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -12,29 +11,19 @@ import '../../../../shared/widgets/verified_badge.dart';
 
 final _viewersProvider =
     FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
-  try {
-    final r = await ref.read(apiClientProvider).get('/profile/viewers');
-    debugPrint('Profile viewers response: ${r.data}');
-    
-    if (r.data == null || r.data is! Map) {
-      throw Exception('Invalid response format');
-    }
-    
-    final viewers = r.data['viewers'];
-    if (viewers == null) {
-      return [];
-    }
-    
-    if (viewers is! List) {
-      throw Exception('Expected viewers to be a list, got ${viewers.runtimeType}');
-    }
-    
-    return viewers.cast<Map<String, dynamic>>();
-  } catch (e, stack) {
-    debugPrint('Error fetching profile viewers: $e');
-    debugPrint('Stack trace: $stack');
-    rethrow;
+  final r = await ref.read(apiClientProvider).get('/profile/viewers');
+
+  if (r.data == null || r.data is! Map) {
+    throw Exception('Invalid response format from /profile/viewers');
   }
+
+  final viewers = r.data['viewers'];
+  if (viewers == null) return [];
+  if (viewers is! List) {
+    throw Exception('Expected viewers list, got ${viewers.runtimeType}');
+  }
+
+  return viewers.cast<Map<String, dynamic>>();
 });
 
 class WhoViewedMeScreen extends ConsumerWidget {
@@ -50,16 +39,10 @@ class WhoViewedMeScreen extends ConsumerWidget {
       body: async.when(
         loading: () => const Center(
             child: CircularProgressIndicator(color: AppTheme.primary)),
-        error: (e, stack) {
-          debugPrint('Who viewed me error: $e');
-          debugPrint('Stack: $stack');
-          return ErrorView(
-            message: e.toString().contains('ApiException')
-                ? e.toString().replaceAll('ApiException', '').replaceAll('(', '').replaceAll(')', '').replaceAll(':', '')
-                : 'Unable to load profile viewers. ${e.toString()}',
+        error: (e, _) => ErrorView(
+            message: e.toString(),
             onRetry: () => ref.invalidate(_viewersProvider),
-          );
-        },
+          ),
         data: (viewers) => viewers.isEmpty
             ? const EmptyStateView(
                 icon: Icons.visibility_off_outlined,

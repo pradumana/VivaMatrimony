@@ -18,7 +18,7 @@ settings = get_settings()
 router = APIRouter(prefix="/biodata", tags=["Biodata"])
 
 # Must match the keys in biodata_service._template_files
-_VALID_TEMPLATES = frozenset({"traditional", "modern", "floral", "royal", "half_photo"})
+_VALID_TEMPLATES = frozenset({"traditional", "modern", "floral", "royal"})
 
 
 def _coerce_template(t: str) -> str:
@@ -61,7 +61,7 @@ async def generate_biodata(
     current_user: AuthenticatedUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Generate or regenerate biodata PDF. Body: {template: traditional|modern|floral|royal|half_photo}"""
+    """Generate or regenerate biodata PDF. Body: {template: traditional|modern|floral|royal}"""
     template = _coerce_template(template)
     try:
         pdf_bytes = await generate_biodata_pdf(db, current_user.user_id, template=template)
@@ -82,7 +82,7 @@ async def download_biodata(
     current_user: AuthenticatedUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Download biodata as PDF. ?template=traditional|modern|floral|royal|half_photo"""
+    """Download biodata as PDF. ?template=traditional|modern|floral|royal"""
     template = _coerce_template(template)
     result = await db.execute(
         text("""

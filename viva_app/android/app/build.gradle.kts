@@ -14,9 +14,10 @@ if (keyPropsFile.exists()) {
     keyPropsFile.inputStream().use { keyProps.load(it) }
 }
 
-fun signingProp(envVar: String, propKey: String): String =
+fun signingPropOrNull(envVar: String, propKey: String): String? =
     System.getenv(envVar) ?: keyProps.getProperty(propKey)
-    ?: error("Missing signing config: set $envVar env var or $propKey in key.properties")
+
+val hasSigningConfig = signingPropOrNull("KEYSTORE_PATH", "storeFile") != null
 
 android {
     namespace = "com.vivamatrimony.viva_app"
@@ -28,12 +29,14 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    signingConfigs {
-        create("release") {
-            storeFile     = file(signingProp("KEYSTORE_PATH",     "storeFile"))
-            storePassword = signingProp("KEYSTORE_PASSWORD", "storePassword")
-            keyAlias      = signingProp("KEY_ALIAS",         "keyAlias")
-            keyPassword   = signingProp("KEY_PASSWORD",      "keyPassword")
+    if (hasSigningConfig) {
+        signingConfigs {
+            create("release") {
+                storeFile     = file(signingPropOrNull("KEYSTORE_PATH",     "storeFile")!!)
+                storePassword = signingPropOrNull("KEYSTORE_PASSWORD", "storePassword")!!
+                keyAlias      = signingPropOrNull("KEY_ALIAS",         "keyAlias")!!
+                keyPassword   = signingPropOrNull("KEY_PASSWORD",      "keyPassword")!!
+            }
         }
     }
 
@@ -47,11 +50,14 @@ android {
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("release")
+            if (hasSigningConfig) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             isMinifyEnabled = false
             isShrinkResources = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
+        // debug uses the default debug keystore — no config needed
     }
 }
 

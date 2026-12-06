@@ -1,27 +1,118 @@
+import 'dart:async';
+
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/providers/notification_provider.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../main.dart' show fcmForegroundMessages;
+import '../../../../shared/constants/app_constants.dart';
 
-class MainShellScreen extends StatelessWidget {
+/// Root shell — hosts the bottom nav and listens to foreground FCM messages
+/// to show an in-app notification banner.
+class MainShellScreen extends ConsumerStatefulWidget {
   final StatefulNavigationShell navigationShell;
   const MainShellScreen({super.key, required this.navigationShell});
+
+  @override
+  ConsumerState<MainShellScreen> createState() => _MainShellScreenState();
+}
+
+class _MainShellScreenState extends ConsumerState<MainShellScreen> {
+  StreamSubscription<RemoteMessage>? _fcmSub;
+
+  @override
+  void initState() {
+    super.initState();
+    _fcmSub = fcmForegroundMessages.listen(_onForegroundMessage);
+  }
+
+  @override
+  void dispose() {
+    _fcmSub?.cancel();
+    super.dispose();
+  }
+
+  void _onForegroundMessage(RemoteMessage message) {
+    // Bump the unread count badge without a full refetch.
+    ref.invalidate(unreadNotificationCountProvider);
+
+    final title = message.notification?.title;
+    final body = message.notification?.body;
+    if (title == null && body == null) return; // data-only — no visual needed
+
+    // Show a lightweight in-app banner using the existing SnackBar mechanism.
+    // No flutter_local_notifications dependency needed for this MVP pattern.
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.clearSnackBars();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            const Icon(Icons.notifications_rounded,
+                size: 18, color: Colors.white),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (title != null)
+                    Text(
+                      title,
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                          color: Colors.white),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  if (body != null)
+                    Text(
+                      body,
+                      style: const TextStyle(
+                          fontSize: 12,
+                          color: Colors.white70),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        action: SnackBarAction(
+          label: 'View',
+          textColor: Colors.white,
+          onPressed: () => context.push(AppRoutes.notifications),
+        ),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: AppTheme.primary,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.md)),
+        duration: const Duration(seconds: 4),
+      ),
+    );
+  }
 
   void _onTabTap(int index) {
     // goBranch keeps the branch's navigation stack alive;
     // initialLocation: true re-roots the branch if tapping the active tab.
-    navigationShell.goBranch(
+    widget.navigationShell.goBranch(
       index,
-      initialLocation: index == navigationShell.currentIndex,
+      initialLocation: index == widget.navigationShell.currentIndex,
     );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: navigationShell,
+      body: widget.navigationShell,
       bottomNavigationBar: _VivaBottomNav(
-        selectedIndex: navigationShell.currentIndex,
+        selectedIndex: widget.navigationShell.currentIndex,
         onTap: _onTabTap,
       ),
     );
